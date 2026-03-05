@@ -1,0 +1,64 @@
+# Student ID: 1820231046
+# Name: 孔奈
+# rsum.ys - Recursively sum linked list elements
+# Functionally equivalent to rsum_list in examples.c
+
+# Execution begins at address 0
+	.pos 0
+	irmovq stack, %rsp  	# Set up stack pointer
+	call main		# Execute main program
+	halt			# Terminate program
+
+# Sample linked list data (same as sum.ys)
+	.align 8
+# Linked list elements: 0x00a -> 0x0b0 -> 0xc00 -> NULL
+ele1:	.quad 0x00a		# val = 0x00a
+	.quad ele2		# next = ele2
+ele2:	.quad 0x0b0		# val = 0x0b0
+	.quad ele3		# next = ele3
+ele3:	.quad 0xc00		# val = 0xc00
+	.quad 0			# next = NULL (end of list)
+
+main:	irmovq ele1, %rdi	# Pass head of list as argument
+	call rsum_list		# Call rsum_list function
+	ret			# Return (result in %rax should be 0xcba)
+
+# long rsum_list(list_ptr ls)
+# ls in %rdi
+rsum_list:
+	# Save caller-saved registers
+	irmovq $24, %r10	# Allocate 24 bytes for stack frame
+	subq %r10, %rsp		# Adjust stack pointer
+	rmmovq %rdi, (%rsp)	# Save ls
+	rmmovq %rbp, 8(%rsp)	# Save old base pointer
+	rmmovq %r12, 16(%rsp)	# Save r12
+
+	# Set up base pointer
+	rrmovq %rsp, %rbp
+
+	# Check base case: if (!ls) return 0
+	andq %rdi, %rdi		# Test if ls == NULL
+	je base_case		# Jump to base case if NULL
+
+	# Recursive case: val = ls->val + rsum_list(ls->next)
+	mrmovq (%rdi), %r12	# Load ls->val into r12 (callee-saved)
+	mrmovq 8(%rdi), %rdi	# Load ls->next into %rdi
+	call rsum_list		# Recursive call
+	addq %r12, %rax		# Add ls->val to recursive result
+
+done:	# Function epilogue
+	rrmovq %rbp, %rsp	# Restore stack pointer
+	mrmovq (%rsp), %rdi	# Restore ls
+	mrmovq 8(%rsp), %rbp	# Restore base pointer
+	mrmovq 16(%rsp), %r12	# Restore r12
+	irmovq $24, %r10	# Deallocate stack frame
+	addq %r10, %rsp		# Adjust stack pointer
+	ret			# Return
+
+base_case:
+	xorq %rax, %rax		# Return 0 for NULL list
+	jmp done		# Jump to epilogue
+
+# Stack starts here and grows to lower addresses
+	.pos 0x200
+stack:

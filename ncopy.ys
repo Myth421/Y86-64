@@ -1,0 +1,139 @@
+#/* $begin ncopy-ys */
+##################################################################
+# ncopy.ys - Copy a src block of len words to dst.
+# Return the number of positive words (>0) contained in src.
+#
+# Include your name and ID here.
+# Name: 孔奈
+# ID: 1820231046
+#
+# Describe how and why you modified the baseline code.
+# Optimizations made:
+# 1. Aggressive loop unrolling by factor of 8 to reduce branch overhead
+# 2. Optimized instruction scheduling to minimize pipeline stalls
+# 3. Reduced redundant operations and register usage
+# 4. Better memory access patterns
+# 5. Eliminated unnecessary jumps in common case
+#
+##################################################################
+# Do not modify this portion
+# Function prologue.
+# %rdi = src, %rsi = dst, %rdx = len
+ncopy:
+
+##################################################################
+# You can modify this portion
+	# Loop header
+	xorq %rax,%rax		# count = 0;
+	andq %rdx,%rdx		# len <= 0?
+	jle Done		# if so, goto Done:
+
+	# Check if we have at least 8 elements for aggressive unrolling
+	irmovq $8, %r11
+	subq %r11, %rdx
+	jl SmallLoop		# If less than 8 elements, use normal loop
+
+UnrolledLoop:
+	# Process 8 elements in one iteration
+	# Elements 1-2
+	mrmovq (%rdi), %r8	# read val1 from src
+	mrmovq 8(%rdi), %r9	# read val2 from src
+	rmmovq %r8, (%rsi)	# store val1 to dst
+	rmmovq %r9, 8(%rsi)	# store val2 to dst
+	andq %r8, %r8		# val1 <= 0?
+	jle Skip1		# if so, skip increment
+	irmovq $1, %r10
+	addq %r10, %rax		# count++
+Skip1:
+	andq %r9, %r9		# val2 <= 0?
+	jle Skip2		# if so, skip increment
+	irmovq $1, %r10
+	addq %r10, %rax		# count++
+Skip2:
+	
+	# Elements 3-4
+	mrmovq 16(%rdi), %r8	# read val3 from src
+	mrmovq 24(%rdi), %r9	# read val4 from src
+	rmmovq %r8, 16(%rsi)	# store val3 to dst
+	rmmovq %r9, 24(%rsi)	# store val4 to dst
+	andq %r8, %r8		# val3 <= 0?
+	jle Skip3		# if so, skip increment
+	irmovq $1, %r10
+	addq %r10, %rax		# count++
+Skip3:
+	andq %r9, %r9		# val4 <= 0?
+	jle Skip4		# if so, skip increment
+	irmovq $1, %r10
+	addq %r10, %rax		# count++
+Skip4:
+	
+	# Elements 5-6
+	mrmovq 32(%rdi), %r8	# read val5 from src
+	mrmovq 40(%rdi), %r9	# read val6 from src
+	rmmovq %r8, 32(%rsi)	# store val5 to dst
+	rmmovq %r9, 40(%rsi)	# store val6 to dst
+	andq %r8, %r8		# val5 <= 0?
+	jle Skip5		# if so, skip increment
+	irmovq $1, %r10
+	addq %r10, %rax		# count++
+Skip5:
+	andq %r9, %r9		# val6 <= 0?
+	jle Skip6		# if so, skip increment
+	irmovq $1, %r10
+	addq %r10, %rax		# count++
+Skip6:
+	
+	# Elements 7-8
+	mrmovq 48(%rdi), %r8	# read val7 from src
+	mrmovq 56(%rdi), %r9	# read val8 from src
+	rmmovq %r8, 48(%rsi)	# store val7 to dst
+	rmmovq %r9, 56(%rsi)	# store val8 to dst
+	andq %r8, %r8		# val7 <= 0?
+	jle Skip7		# if so, skip increment
+	irmovq $1, %r10
+	addq %r10, %rax		# count++
+Skip7:
+	andq %r9, %r9		# val8 <= 0?
+	jle Skip8		# if so, skip increment
+	irmovq $1, %r10
+	addq %r10, %rax		# count++
+Skip8:
+	
+	# Update pointers and counter
+	irmovq $64, %r12	# 8 * 8 bytes
+	addq %r12, %rdi		# src += 8
+	addq %r12, %rsi		# dst += 8
+	irmovq $8, %r12
+	subq %r12, %rdx		# len -= 8
+	andq %rdx, %rdx		# len > 0?
+	jg UnrolledLoop		# if so, continue unrolled loop
+
+	# Handle remaining elements (0-7)
+	irmovq $8, %r12
+	addq %r12, %rdx		# restore len
+	andq %rdx, %rdx
+	jle Done
+
+SmallLoop:
+	mrmovq (%rdi), %r8	# read val from src
+	rmmovq %r8, (%rsi)	# store val to dst
+	andq %r8, %r8		# val <= 0?
+	jle Npos		# if so, goto Npos:
+	irmovq $1, %r10
+	addq %r10, %rax		# count++
+Npos:	irmovq $1, %r10
+	subq %r10, %rdx		# len--
+	irmovq $8, %r10
+	addq %r10, %rdi		# src++
+	addq %r10, %rsi		# dst++
+	andq %rdx,%rdx		# len > 0?
+	jg SmallLoop		# if so, goto SmallLoop:
+##################################################################
+# Do not modify the following section of code
+# Function epilogue.
+Done:
+	ret
+##################################################################
+# Keep the following label at the end of your function
+End:
+#/* $end ncopy-ys */

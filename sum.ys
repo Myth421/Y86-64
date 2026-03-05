@@ -1,0 +1,41 @@
+# Student ID: 1820231046
+# Name: 孔奈
+# sum.ys - Iteratively sum linked list elements
+# Functionally equivalent to sum_list in examples.c
+
+# Execution begins at address 0
+	.pos 0
+	irmovq stack, %rsp  	# Set up stack pointer
+	call main		# Execute main program
+	halt			# Terminate program
+
+# Sample linked list data
+	.align 8
+# Linked list elements: 0x00a -> 0x0b0 -> 0xc00 -> NULL
+ele1:	.quad 0x00a		# val = 0x00a
+	.quad ele2		# next = ele2
+ele2:	.quad 0x0b0		# val = 0x0b0
+	.quad ele3		# next = ele3
+ele3:	.quad 0xc00		# val = 0xc00
+	.quad 0			# next = NULL (end of list)
+
+main:	irmovq ele1, %rdi	# Pass head of list as argument
+	call sum_list		# Call sum_list function
+	ret			# Return (result in %rax should be 0xcba)
+
+# long sum_list(list_ptr ls)
+# ls in %rdi
+sum_list:
+	xorq %rax, %rax		# val = 0 (initialize sum)
+	jmp test		# Jump to test condition
+
+loop:	mrmovq (%rdi), %r10	# Load ls->val into %r10
+	addq %r10, %rax		# val += ls->val
+	mrmovq 8(%rdi), %rdi	# ls = ls->next (load next pointer)
+	
+test:	andq %rdi, %rdi		# Check if ls != NULL
+	jne loop		# If not NULL, continue loop
+	ret			# Return sum in %rax
+# Stack starts here and grows to lower addresses
+.pos 0x200
+stack:
